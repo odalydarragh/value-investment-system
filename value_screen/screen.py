@@ -107,19 +107,44 @@ def _annual_metrics(rows, result, as_of):
     result["metrics"]["profitable_year_fraction"] = mean(profitable_years)
 
 
+def _cash_flow_to_debt(free_cash_flow, debt):
+    diagnostic = {
+        "ratio": None,
+        "free_cash_flow": free_cash_flow,
+        "total_debt": debt,
+        "status": "missing_inputs",
+    }
+    if debt == 0:
+        diagnostic["status"] = "debt_free"
+    elif debt is not None and debt < 0:
+        diagnostic["status"] = "invalid_debt"
+    elif free_cash_flow is not None and debt is not None:
+        ratio = free_cash_flow / debt
+        if isfinite(ratio):
+            diagnostic["ratio"] = ratio
+            diagnostic["status"] = "available"
+        else:
+            diagnostic["status"] = "out_of_range"
+    return diagnostic
+
+
 def _trailing_metrics(values, market_cap, result):
     ebit, ocf, capex, debt, cash, preferred, minority, ebitda, interest = (
         values[field] for field in TRAILING_FIELDS
     )
     metrics = result["metrics"]
     adverse = result["rank_overrides"]
+    free_cash_flow = ocf - capex if None not in (ocf, capex) else None
+    if free_cash_flow is not None and not isfinite(free_cash_flow):
+        free_cash_flow = None
+    result["diagnostics"]["fcf_to_debt"] = _cash_flow_to_debt(free_cash_flow, debt)
     net_debt = None
     if None not in (debt, cash) and debt >= 0 and cash >= 0:
         net_debt = debt - cash
         result["capital"]["net_debt"] = net_debt
     if market_cap is not None:
-        if None not in (ocf, capex):
-            metrics["fcf_yield"] = (ocf - capex) / market_cap
+        if free_cash_flow is not None:
+            metrics["fcf_yield"] = free_cash_flow / market_cap
         if None not in (net_debt, preferred, minority) and min(preferred, minority) >= 0:
             ev = market_cap + net_debt + preferred + minority
             if isfinite(ev):
@@ -147,6 +172,7 @@ def _evaluate(member, prices, trailing, annual, as_of, quote_age, trailing_age):
         "status": "missing_data",
         "flags": [],
         "metrics": {},
+        "diagnostics": {},
         "rank_overrides": {},
         "metric_ranks": {},
         "metric_peer_counts": {},
@@ -189,6 +215,15 @@ def _evaluate(member, prices, trailing, annual, as_of, quote_age, trailing_age):
             _trailing_metrics(latest.values, market_cap, result)
     else:
         result["flags"].append("missing_trailing_financials")
+
+    if "fcf_to_debt" not in result["diagnostics"]:
+        # The existing trailing-data flag identifies why the diagnostic is unavailable.
+        result["diagnostics"]["fcf_to_debt"] = {
+            "ratio": None,
+            "free_cash_flow": None,
+            "total_debt": None,
+            "status": "unavailable_financials",
+        }
 
     _annual_metrics(annual[:5], result, as_of)
     for metric, value in list(result["metrics"].items()):

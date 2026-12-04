@@ -30,6 +30,12 @@ Import capex as a positive outlay. For normalized records assembled from multipl
 
 The pilot uses New York market dates, a seven-calendar-day maximum quote age, a 185-day maximum trailing financial age, and at least 15 valid observations per sector metric. The annual screen inspects up to five periods and requires at least three complete fiscal years. Sector-qualified results use the configured minimums. To change the defaults, pass a JSON file with `value` and/or `compounder` objects containing `weights` and/or `minimums`. A supplied weights object must specify `value`, `quality`, `safety`, and `consistency`, summing to one. A supplied minimums object replaces the thresholds for that route. The report records the effective settings.
 
+## Cash flow to debt
+
+The operating-company report includes `diagnostics.fcf_to_debt`. It divides trailing operating cash flow less capex by total debt. A negative result highlights cash burn after capex, including cases where EBITDA-based leverage and interest coverage look strong. The ratio uses total debt at the financial period end and provides no information about when that debt matures.
+
+The diagnostic includes the numerator, denominator, ratio and status. Confirmed zero debt produces `debt_free` and a null ratio. Missing inputs, negative debt, and missing, stale or incompatible financial statements produce a null ratio and a reason. The diagnostic uses the same point-in-time financial observation as the screen and can be calculated without a market quote. It carries no weight in either research route.
+
 ## Implementation boundary
 
 This initial release accepts normalized local data. The test snapshot is synthetic. Automated SEC ingestion, real dated membership and price coverage, budgeted research, valuation and thesis monitoring are subsequent milestones. Research scores are inputs to that later workflow.
