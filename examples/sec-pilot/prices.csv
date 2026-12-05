@@ -1,0 +1,4 @@
+security_id,period,available_at,close,source
+AAPL,2025-12-19,2025-12-19T16:05:00-05:00,273.67,https://finance.yahoo.com/quote/AAPL/history/
+HPQ,2025-12-19,2025-12-19T16:05:00-05:00,23.26,https://www.quiverquant.com/stock/HPQ/historical-prices/
+HPE,2025-12-19,2025-12-19T16:05:00-05:00,24.43,https://www.quiverquant.com/stock/HPE/historical-prices/
