@@ -79,6 +79,55 @@ class ScreenTest(unittest.TestCase):
         self.assertEqual(issuer(report, "CO15")["metric_ranks"]["interest_coverage"], 1)
         self.assertAlmostEqual(issuer(report, "CO14")["metric_ranks"]["interest_coverage"], 14 / 15)
 
+    def test_cash_flow_to_debt_flags_a_candidate_with_strong_leverage_and_coverage(self):
+        trailing = self.dataset["trailing"][-1]
+        trailing["capex"] = 250
+        row = issuer(run_screen(self.dataset, self.cutoff), "CO15")
+
+        self.assertEqual(row["metric_ranks"]["interest_coverage"], 1)
+        self.assertEqual(row["metric_ranks"]["net_debt_ebitda"], 1)
+        self.assertTrue(row["routes"]["compounder"]["eligible"])
+        self.assertEqual(row["diagnostics"]["fcf_to_debt"], {
+            "ratio": -1.2,
+            "free_cash_flow": -30,
+            "total_debt": 25,
+            "status": "available",
+        })
+
+    def test_cash_flow_to_debt_does_not_require_a_quote(self):
+        self.dataset["prices"].pop()
+        row = issuer(run_screen(self.dataset, self.cutoff), "CO15")
+        self.assertEqual(row["status"], "missing_data")
+        self.assertEqual(row["diagnostics"]["fcf_to_debt"]["ratio"], 8.0)
+
+    def test_cash_flow_to_debt_reports_undefined_inputs(self):
+        trailing = self.dataset["trailing"][-1]
+        trailing["debt"] = 0
+        trailing["capex"] = None
+        row = issuer(run_screen(self.dataset, self.cutoff), "CO15")
+        self.assertEqual(row["diagnostics"]["fcf_to_debt"]["status"], "debt_free")
+        self.assertIsNone(row["diagnostics"]["fcf_to_debt"]["ratio"])
+
+        for debt, status in [(None, "missing_inputs"), (-1, "invalid_debt"), (25, "missing_inputs")]:
+            with self.subTest(debt=debt):
+                trailing["debt"] = debt
+                row = issuer(run_screen(self.dataset, self.cutoff), "CO15")
+                self.assertEqual(row["diagnostics"]["fcf_to_debt"]["status"], status)
+                self.assertIsNone(row["diagnostics"]["fcf_to_debt"]["ratio"])
+
+    def test_cash_flow_to_debt_respects_trailing_data_guards(self):
+        trailing = self.dataset["trailing"][-1]
+        for field, value in [("currency", "EUR"), ("period", "2023-03-31")]:
+            with self.subTest(field=field):
+                original = trailing[field]
+                trailing[field] = value
+                report = run_screen(self.dataset, self.cutoff)
+                diagnostic = issuer(report, "CO15")["diagnostics"]["fcf_to_debt"]
+                self.assertEqual(diagnostic["status"], "unavailable_financials")
+                self.assertIsNone(diagnostic["ratio"])
+                self.assertEqual(issuer(report, "BANK")["diagnostics"], {})
+                trailing[field] = original
+
     def test_future_membership_rejected(self):
         self.dataset["universe"]["effective_date"] = "2024-06-29"
         with self.assertRaisesRegex(ValueError, "membership snapshot"):

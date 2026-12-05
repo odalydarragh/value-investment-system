@@ -30,6 +30,43 @@ Import capex as a positive outlay. For normalized records assembled from multipl
 
 The pilot uses New York market dates, a seven-calendar-day maximum quote age, a 185-day maximum trailing financial age, and at least 15 valid observations per sector metric. The annual screen inspects up to five periods and requires at least three complete fiscal years. Sector-qualified results use the configured minimums. To change the defaults, pass a JSON file with `value` and/or `compounder` objects containing `weights` and/or `minimums`. A supplied weights object must specify `value`, `quality`, `safety`, and `consistency`, summing to one. A supplied minimums object replaces the thresholds for that route. The report records the effective settings.
 
+## Cash flow to debt
+
+The operating-company report includes `diagnostics.fcf_to_debt`. It divides trailing operating cash flow less capex by total debt. A negative result highlights cash burn after capex, including cases where EBITDA-based leverage and interest coverage look strong. The ratio uses total debt at the financial period end and provides no information about when that debt matures.
+
+The diagnostic includes the numerator, denominator, ratio and status. Confirmed zero debt produces `debt_free` and a null ratio. Missing inputs, negative debt, and missing, stale or incompatible financial statements produce a null ratio and a reason. The diagnostic uses the same point-in-time financial observation as the screen and can be calculated without a market quote. It carries no weight in either research route.
+
+## Plan the research queue
+
+Use the screen report to reserve research slots for one New York market calendar month. The default budget is ten new issuers. The planner alternates between the value and compounder rankings, uses issuer ID to break score ties, takes a dual qualifier once, and fills unused slots from either route. Inspect queued jobs and deferred candidates with their reasons.
+
+```sh
+mkdir -p data
+python -m value_screen.research plan screen.json --db data/research.sqlite
+python -m value_screen.research show 2024-06 --db data/research.sqlite
+```
+
+Pass `--budget` to change the number of slots before publishing. Pass `--policy policy.json` to supply optional issuer-level settings. For the synthetic fixture:
+
+```json
+{
+  "outside_competence": ["CO10"],
+  "current_dossiers": ["CO12"],
+  "business_models": {"CO15": "consumer_brand"},
+  "nominations": [
+    {
+      "issuer_id": "BANK",
+      "reason": "Specialist review",
+      "question": "How does the capital buffer behave under stress?"
+    }
+  ]
+}
+```
+
+The supported business models are `consumer_brand`, `enterprise_software`, `industrial_supplier`, and `multi_brand`. A company with negative free cash flow gets a capital-protection question first. Other automatic jobs receive a question based on the supplied business model or qualifying route. The job includes evidence to seek, evidence that would challenge the thesis, and the initial source to check. Manual nominations consume the same budget and supply their own question.
+
+Use one database per investor or independent research workflow. The first call to `plan` saves an immutable admission list for that month. Replaying the same report, policy, and budget returns the saved queue. Changes to those inputs require a new monthly cycle or a separate database for experiments. SQLite reserves the slots and stores the jobs in one transaction.
+
 ## Implementation boundary
 
-This initial release accepts normalized local data. The test snapshot is synthetic. Automated SEC ingestion, real dated membership and price coverage, budgeted research, valuation and thesis monitoring are subsequent milestones. Research scores are inputs to that later workflow.
+The current release screens normalized local data and persists research tasks. The test snapshot is synthetic. Source ingestion, research execution and fetch limits, the holdings review reserve, valuation, and thesis monitoring are subsequent milestones.
