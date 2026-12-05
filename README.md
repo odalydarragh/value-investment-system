@@ -67,6 +67,40 @@ The supported business models are `consumer_brand`, `enterprise_software`, `indu
 
 Use one database per investor or independent research workflow. The first call to `plan` saves an immutable admission list for that month. Replaying the same report, policy, and budget returns the saved queue. Changes to those inputs require a new monthly cycle or a separate database for experiments. SQLite reserves the slots and stores the jobs in one transaction.
 
+## Collect evidence and review a dossier
+
+Use the cycle and issuer ID from the saved queue. The commands below use the top issuer in the synthetic June cycle. Save a source locally and prepare an evidence record with publication and retrieval timestamps, both with UTC offsets.
+
+```json
+{
+  "source_url": "https://example.com/filing",
+  "published_at": "2024-05-01T10:00:00-04:00",
+  "retrieved_at": "2024-06-28T15:00:00-04:00",
+  "locator": "Management discussion, working capital",
+  "claim": "Quarterly cash consumption is temporary",
+  "observation": "The quarter included a seasonal inventory build",
+  "direction": "supports",
+  "limitations": "The full-year cash outcome is still unknown",
+  "reviewer": "Analyst"
+}
+```
+
+```sh
+python -m value_screen.evidence add 2024-06 CO15 --db data/research.sqlite --record observation.json --file filing.txt
+python -m value_screen.evidence show 2024-06 CO15 --db data/research.sqlite
+```
+
+An evidence observation can support or challenge a claim, or record inconclusive findings. Each research question accepts four distinct URL and file-content pairs. Multiple observations can point to the same archived file without taking another source slot. The database stores document bytes once per SHA-256 hash. Individual files can be up to 10 MiB. The dossier labels evidence published after the screen or collected later so it stays distinguishable from contemporaneous evidence.
+
+Use `assess` to save a JSON record with `conclusion`, `rationale`, `reviewer`, `reviewed_at`, and `evidence_ids`. Conclusions are `supported`, `mixed`, `contradicted`, or `unknown`. Copy the IDs from the dossier. Conclusions other than `unknown` require at least one source observation from that job, retrieved by the review time. Later observations remain visible alongside prior conclusions.
+
+```sh
+python -m value_screen.evidence assess 2024-06 CO15 --db data/research.sqlite --record assessment.json
+python -m value_screen.evidence source 2024-06 CO15 EVIDENCE_ID --db data/research.sqlite > archived-filing.txt
+```
+
+Replace `EVIDENCE_ID` with the ID returned by `add` or `show`. The source command writes the original bytes.
+
 ## Implementation boundary
 
-The current release screens normalized local data and persists research tasks. The test snapshot is synthetic. Source ingestion, research execution and fetch limits, the holdings review reserve, valuation, and thesis monitoring are subsequent milestones.
+The current release screens normalized local data, plans research, and collects locally imported evidence. The test snapshot is synthetic. Automated source ingestion and retrieval, the holdings review reserve, valuation, and thesis monitoring are subsequent milestones.
