@@ -128,6 +128,25 @@ Use the accession from the output to export the archived filing. Give `evidence 
 python -m value_screen.sec_research source 2025-12 0000047217 ACCESSION   --db data/sec-pilot.sqlite > archived-filing.htm
 ```
 
+## Monitor holdings and watchlist entries
+
+Track a saved `decision_id` from the decision command or its history. A holding or watch entry stays active across later screens. The monitor compares updated prices with the approved valuation, preserves the original review and decision, and flags material changes before showing a price comparison.
+
+```sh
+python -m value_screen.monitor track DECISION_ID --kind holding \
+  --as-of 2024-06-30T15:00:00Z --db data/research.sqlite
+python -m value_screen.monitor run --as-of 2024-07-01T14:00:00Z \
+  --db data/research.sqlite --quotes quotes.json
+```
+
+The optional quote file maps issuer IDs to quote records. For example, `{"CO15":{"price":58,"currency":"USD","available_at":"2024-07-01T13:00:00Z","source":"closing-price file"}}` updates the synthetic holding. Quotes are saved and selected by availability. Omit `--quotes` to reuse stored prices, subject to the decision engine's freshness limit.
+
+Record a business event with `python -m value_screen.monitor event CO15 --db data/research.sqlite --record event.json`. Supply `kind` as `material_change` or `filing_release`, plus `summary`, `source`, and `available_at`. An optional `--sec-cache data/sec` on the run command checks the local SEC submissions files for newly accepted quarterly or annual filings. New contrary evidence or a changed assessment also prompts review. The next routine review falls at the earlier of the signed review expiry and 365 days after the review.
+
+The separate monthly review reserve defaults to two issuers. You can set `--review-budget` at the first run for a month. Material changes come first, with holdings taking priority over watchlist entries for the same trigger. An issuer deferred for capacity still appears as **needs research** with its valuation marked stale. Run each month in chronological order. Reserved work can use the existing research dossier.
+
+After reviewing an event, save a new decision and track it with `--resolve-event EVENT_ID`. The updated investor review must be dated at or after the event. Use `--kind watchlist` to track a candidate or `--kind inactive` to stop monitoring it. Dated tracking entries, events, and prior decisions remain available in the database.
+
 ## Implementation boundary
 
-The pipeline screens normalized inputs, plans research, retrieves SEC filings for queued issuers, collects evidence, and records decisions for operating companies from supplied assumptions. The SEC pilot covers three issuers using annual filings. Quarterly updates, complete universe ingestion, non-SEC retrieval, specialist valuations, the holdings review reserve, and thesis monitoring are subsequent milestones.
+The pipeline screens normalized inputs, plans research, retrieves SEC filings for queued issuers, collects evidence, records investment decisions, and monitors holdings from supplied quotes and local events. The SEC pilot covers three issuers using annual filings. A scheduled monitoring runner, live price ingestion, quarterly financial normalization, complete universe ingestion, non-SEC retrieval, and specialist valuations remain future work.
