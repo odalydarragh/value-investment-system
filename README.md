@@ -109,6 +109,25 @@ The [SEC pilot](examples/sec-pilot/README.md) shows how to combine public EDGAR 
 
 The [valuation walkthrough](examples/valuation/README.md) describes the case input, earnings-power and DCF calculations, and decision journal. It uses a human-approved business review and the evidence already saved in the dossier.
 
+## Retrieve candidate SEC filings
+
+After planning the queue, the SEC retrieval worker selects filings for issuers with cached submissions from the [SEC pilot](examples/sec-pilot/README.md). Set `SEC_CONTACT` to an organization name and valid contact email. The collection cutoff can follow the screen. Only filings accepted by that cutoff are candidates.
+
+```sh
+python -m value_screen.sec_research run 2025-12 --db data/sec-pilot.sqlite   --cache data/sec --as-of 2025-12-19T16:05:00-05:00 --sec-user-agent "$SEC_CONTACT"
+python -m value_screen.sec_research status 2025-12 --db data/sec-pilot.sqlite
+```
+
+The worker considers the latest annual filing, quarterly filing, and a recent 8-K covering a selected material-event item. It prioritizes the annual report for a cash-shortfall question. It skips unqueued companies and reports missing or unusable cached submissions. The live HP pilot archived a 10-Q, 10-K, and 8-K. Commercial search and Trends sources can still be imported manually.
+
+The database reserves at most four requests per primary research question, including failures, with at most two retries of an individual filing. It reserves a 20-second request allowance per attempt up to 30 minutes per cycle and honors any SEC backoff across runs using the same database. A rerun with the original cutoff continues pending work. A completed archive can also be reused in a later cycle. Use the same database for concurrent workers.
+
+Use the accession from the output to export the archived filing. Give `evidence add` the URL and dates returned by the worker, the exported file, and the observation with a passage reference. The dossier uses the original publication time and the actual retrieval time. The worker archives candidate sources. Evidence interpretation and assessments remain explicit analyst steps.
+
+```sh
+python -m value_screen.sec_research source 2025-12 0000047217 ACCESSION   --db data/sec-pilot.sqlite > archived-filing.htm
+```
+
 ## Implementation boundary
 
-The pipeline screens normalized inputs, plans research, collects locally imported evidence, and records decisions for operating companies from supplied assumptions. The SEC pilot covers three issuers using annual filings. Quarterly updates, complete universe ingestion, automated research retrieval, specialist valuations, the holdings review reserve, and thesis monitoring are subsequent milestones.
+The pipeline screens normalized inputs, plans research, retrieves SEC filings for queued issuers, collects evidence, and records decisions for operating companies from supplied assumptions. The SEC pilot covers three issuers using annual filings. Quarterly updates, complete universe ingestion, non-SEC retrieval, specialist valuations, the holdings review reserve, and thesis monitoring are subsequent milestones.
