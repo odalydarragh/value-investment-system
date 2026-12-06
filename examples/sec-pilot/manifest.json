@@ -1,0 +1,42 @@
+{
+  "universe": {
+    "name": "December 2025 retrospective pilot (three hardware issuers)",
+    "source": "Analyst-selected subset, checked against the 2025-12-11 membership row from https://github.com/fja05680/sp500",
+    "effective_date": "2025-12-19",
+    "available_at": "2025-12-19T16:05:00-05:00",
+    "members": [
+      {
+        "issuer_id": "0000320193", "security_id": "AAPL", "ticker": "AAPL",
+        "sector": "Information Technology", "kind": "operating", "single_common_class": true,
+        "debt_tags": ["CommercialPaper", "LongTermDebtCurrent", "LongTermDebtNoncurrent"],
+        "overrides": {
+          "0000320193-25-000079": {
+            "preferred_equity": {"value": 0, "reference": "2025 10-K Consolidated Balance Sheets and cover"},
+            "minority_interest": {"value": 0, "reference": "2025 10-K Consolidated Balance Sheets"}
+          }
+        }
+      },
+      {
+        "issuer_id": "0000047217", "security_id": "HPQ", "ticker": "HPQ",
+        "sector": "Information Technology", "kind": "operating", "single_common_class": true,
+        "debt_tags": ["DebtCurrent", "LongTermDebtNoncurrent"],
+        "overrides": {
+          "0000047217-25-000071": {
+            "minority_interest": {"value": 0, "reference": "2025 10-K Consolidated Balance Sheets"}
+          }
+        }
+      },
+      {
+        "issuer_id": "0001645590", "security_id": "HPE", "ticker": "HPE",
+        "sector": "Information Technology", "kind": "operating", "single_common_class": true,
+        "debt_tags": ["DebtCurrent", "LongTermDebtAndCapitalLeaseObligations"],
+        "overrides": {
+          "0001645590-25-000130": {
+            "preferred_equity": {"value": 1500000000, "reference": "2025 10-K mandatory convertible Series C preferred issuance amount used as an EV proxy"},
+            "minority_interest": {"value": 66000000, "reference": "2025 10-K Consolidated Balance Sheets"}
+          }
+        }
+      }
+    ]
+  }
+}

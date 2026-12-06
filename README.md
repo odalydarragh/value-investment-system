@@ -101,6 +101,10 @@ python -m value_screen.evidence source 2024-06 CO15 EVIDENCE_ID --db data/resear
 
 Replace `EVIDENCE_ID` with the ID returned by `add` or `show`. The source command writes the original bytes.
 
+## Real-data pilot
+
+The [SEC pilot](examples/sec-pilot/README.md) shows how to combine public EDGAR annual financials with local historical closes and produce a research queue.
+
 ## Implementation boundary
 
-The current release screens normalized local data, plans research, and collects locally imported evidence. The test snapshot is synthetic. Automated source ingestion and retrieval, the holdings review reserve, valuation, and thesis monitoring are subsequent milestones.
+The pipeline screens normalized inputs, plans research, and collects locally imported evidence. The SEC pilot covers three issuers using annual filings. Quarterly updates, complete universe ingestion, automated research retrieval, the holdings review reserve, valuation, and thesis monitoring are subsequent milestones.
