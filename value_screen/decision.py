@@ -89,6 +89,22 @@ def _blocker(record, review, reviewed, expires, valuation, quote, as_of, company
 
 def evaluate(record, case, as_of):
     """Evaluate the latest applicable evidence and a manually signed investment review."""
+    return _evaluate(record, case, as_of)
+
+
+def recheck(record, saved_decision, quote, as_of):
+    """Apply current evidence and price gates to an already calculated valuation."""
+    case = {
+        "issuer_id": saved_decision["issuer_id"],
+        "company_kind": saved_decision.get("company_kind", "operating"),
+        "review": saved_decision["review"],
+        "valuation": saved_decision["assumptions"],
+        "quote": quote,
+    }
+    return _evaluate(record, case, as_of, saved_valuation=saved_decision["valuation"])
+
+
+def _evaluate(record, case, as_of, *, saved_valuation=None):
     if as_of.utcoffset() is None or as_of < timestamp(record["screen_cutoff"]):
         raise ValueError("decision requires a zoned timestamp at or after screening")
     if named(case, "issuer_id") != record["job"]["issuer_id"]:
@@ -101,7 +117,7 @@ def evaluate(record, case, as_of):
     valuation = None
     if (model is not None and company_kind == "operating"
             and timestamp(named(model, "as_of")) <= as_of):
-        valuation = value_company(model)
+        valuation = saved_valuation if saved_valuation is not None else value_company(model)
     if quote is not None:
         if quote["currency"] != "USD" or amount(quote, "price", minimum=0) == 0:
             raise ValueError("quote must be a positive USD price")
@@ -139,6 +155,7 @@ def evaluate(record, case, as_of):
     return {
         "cycle": record["cycle"], "issuer_id": case["issuer_id"],
         "as_of": as_of.astimezone(timezone.utc).isoformat(timespec="microseconds"),
+        "company_kind": company_kind,
         "action": action, "reason": reason, "review_price": review_price,
         "assessment_id": current["assessment"]["assessment_id"] if current["assessment"] else None,
         "evidence_ids": sorted(item["evidence_id"] for item in evidence),
