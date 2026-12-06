@@ -105,6 +105,10 @@ Replace `EVIDENCE_ID` with the ID returned by `add` or `show`. The source comman
 
 The [SEC pilot](examples/sec-pilot/README.md) shows how to combine public EDGAR annual financials with local historical closes and produce a research queue.
 
+## Value a shortlisted operating company
+
+The [valuation walkthrough](examples/valuation/README.md) describes the case input, earnings-power and DCF calculations, and decision journal. It uses a human-approved business review and the evidence already saved in the dossier.
+
 ## Implementation boundary
 
-The pipeline screens normalized inputs, plans research, and collects locally imported evidence. The SEC pilot covers three issuers using annual filings. Quarterly updates, complete universe ingestion, automated research retrieval, the holdings review reserve, valuation, and thesis monitoring are subsequent milestones.
+The pipeline screens normalized inputs, plans research, collects locally imported evidence, and records decisions for operating companies from supplied assumptions. The SEC pilot covers three issuers using annual filings. Quarterly updates, complete universe ingestion, automated research retrieval, specialist valuations, the holdings review reserve, and thesis monitoring are subsequent milestones.
