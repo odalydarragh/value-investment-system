@@ -153,6 +153,7 @@ def _make_job(row, route, model=None, nomination=None):
     return {
         "issuer_id": row["member"]["issuer_id"],
         "ticker": row["member"]["ticker"],
+        "company_kind": row["member"]["kind"],
         "route": route,
         "route_score": row["routes"][route]["score"] if route in row["routes"] else None,
         "reason": reason,
